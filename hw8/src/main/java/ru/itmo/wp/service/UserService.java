@@ -7,22 +7,23 @@ import ru.itmo.wp.domain.User;
 import ru.itmo.wp.form.UserCredentials;
 import ru.itmo.wp.repository.RoleRepository;
 import ru.itmo.wp.repository.UserRepository;
+import org.springframework.transaction.annotation.Transactional;
+import ru.itmo.wp.domain.Tag;
+import ru.itmo.wp.repository.TagRepository;
 
-import java.util.List;
+import java.util.*;
 
 @Service
 public class UserService {
     private final UserRepository userRepository;
-
-    /**
-     * @noinspection FieldCanBeLocal, unused
-     */
     private final RoleRepository roleRepository;
+    private final TagRepository tagRepository;
 
-    public UserService(UserRepository userRepository, RoleRepository roleRepository) {
+    public UserService(UserRepository userRepository, RoleRepository roleRepository, TagRepository tagRepository) {
         this.userRepository = userRepository;
-
         this.roleRepository = roleRepository;
+        this.tagRepository = tagRepository;
+
         for (Role.Name name : Role.Name.values()) {
             if (!roleRepository.existsByName(name)) {
                 roleRepository.save(new Role(name));
@@ -54,9 +55,16 @@ public class UserService {
         return userRepository.findAllByOrderByIdDesc();
     }
 
-    public void writePost(User user, Post post) {
+    @Transactional
+    public void writePost(User user, Post post, Collection<String> tagNames) {
+        List<Tag> tags = new ArrayList<>();
+        for (String name : tagNames) {
+            Tag tag = tagRepository.findByName(name)
+                    .orElseGet(() -> tagRepository.save(new Tag(name)));
+            tags.add(tag);
+        }
+        post.setTags(tags);
         user.addPost(post);
-        post.setUser(user);
         userRepository.save(user);
     }
 }

@@ -10,6 +10,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -43,10 +44,16 @@ public class FrontServlet extends HttpServlet {
                     + templateDir + "]");
         }
         configuration.setDefaultEncoding(StandardCharsets.UTF_8.name());
+
+        // ВАЖНО: отключаем автоматический выбор локализованных шаблонов
+        configuration.setLocalizedLookup(false);
+
         configuration.setTemplateExceptionHandler(debug ? TemplateExceptionHandler.HTML_DEBUG_HANDLER :
                 TemplateExceptionHandler.RETHROW_HANDLER);
         configuration.setLogTemplateExceptions(false);
         configuration.setWrapUncheckedExceptions(true);
+        configuration.setCacheStorage(new freemarker.cache.NullCacheStorage());
+        configuration.setTemplateUpdateDelayMilliseconds(0);
 
         return configuration;
     }
@@ -73,6 +80,7 @@ public class FrontServlet extends HttpServlet {
 
     private void process(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        updateLanguage(request);    // task 2
         Route route = Route.newRoute(request);
         try {
             process(route, request, response);
@@ -94,15 +102,9 @@ public class FrontServlet extends HttpServlet {
             throw new NotFoundException();
         }
 
-        Method method = null;
-        for (Class<?> clazz = pageClass; method == null && clazz != null; clazz = clazz.getSuperclass()) {
-            try {
-                method = clazz.getDeclaredMethod(route.getAction(), HttpServletRequest.class, Map.class);
-            } catch (NoSuchMethodException ignored) {
-                // No operations.
-            }
-        }
-
+        // Ищем action-метод по имени, без требования к сигнатуре,
+        // с обходом предков и интерфейсов (включая default-методы).
+        Method method = findActionMethod(pageClass, route.getAction());
         if (method == null) {
             throw new NotFoundException();
         }
@@ -118,8 +120,9 @@ public class FrontServlet extends HttpServlet {
 
         Map<String, Object> view = new HashMap<>();
         method.setAccessible(true);
+        Object[] args = buildArguments(method, request, view);
         try {
-            method.invoke(page, request, view);
+            method.invoke(page, args);
         } catch (IllegalAccessException e) {
             throw new ServletException("Can't invoke action method [pageClass="
                     + pageClass + ", method=" + method + "]");
@@ -135,7 +138,20 @@ public class FrontServlet extends HttpServlet {
             }
         }
 
-        Template template = newTemplate(pageClass.getSimpleName() + ".ftlh");
+        String lang = null;
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            lang = (String) session.getAttribute(SESSION_LANG);
+        }
+
+        System.out.println(">>> pageClass=" + pageClass.getSimpleName()
+                + " lang=" + lang
+                + " sessionLang=" + (request.getSession(false) == null
+                ? null
+                : request.getSession(false).getAttribute("lang")));
+
+        Template template = newTemplate(pageClass.getSimpleName(), lang);
+
         response.setContentType("text/html");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         try {
@@ -148,34 +164,112 @@ public class FrontServlet extends HttpServlet {
         }
     }
 
-    private Template newTemplate(String templateName) throws ServletException {
-        Template template = null;
+    /**
+     * Ищет action-метод по имени.
+     * Обходит класс, всех его предков и все реализованные интерфейсы.
+     */
+    private Method findActionMethod(Class<?> pageClass, String actionName) {
+        for (Class<?> clazz = pageClass; clazz != null; clazz = clazz.getSuperclass()) {
+            Method method = findInClass(clazz, actionName);
+            if (method != null) {
+                return method;
+            }
+            for (Class<?> iface : clazz.getInterfaces()) {
+                method = findInInterface(iface, actionName);
+                if (method != null) {
+                    return method;
+                }
+            }
+        }
+        return null;
+    }
 
+    private Method findInClass(Class<?> clazz, String name) {
+        for (Method method : clazz.getDeclaredMethods()) {
+            if (method.getName().equals(name)) {
+                return method;
+            }
+        }
+        return null;
+    }
+
+    private Method findInInterface(Class<?> iface, String name) {
+        for (Method method : iface.getDeclaredMethods()) {
+            if (method.getName().equals(name)) {
+                return method;
+            }
+        }
+        for (Class<?> parent : iface.getInterfaces()) {
+            Method method = findInInterface(parent, name);
+            if (method != null) {
+                return method;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Строит массив аргументов в порядке, который требует сам метод.
+     * Map - view, HttpServletRequest - request
+     */
+    private Object[] buildArguments(Method method, HttpServletRequest request, Map<String, Object> view) {
+        Class<?>[] types = method.getParameterTypes();
+        Object[] args = new Object[types.length];
+        for (int i = 0; i < types.length; i++) {
+            if (types[i] == HttpServletRequest.class) {
+                args[i] = request;
+            } else if (types[i] == Map.class) {
+                args[i] = view;
+            }
+        }
+        return args;
+    }
+
+    /**
+     * Загружает шаблон с учётом языка из сессии.
+     * Если lang != null и lang != "en", сначала пробует <baseName>_<lang>.ftlh,
+     * иначе/если не нашёл — <baseName>.ftlh.
+     */
+    private Template newTemplate(String baseName, String lang) throws ServletException {
+        if (lang != null && !"en".equals(lang)) {
+            Template localized = tryLoadTemplate(baseName + "_" + lang + ".ftlh");
+            if (localized != null) {
+                System.out.println(">>> LOADED: " + localized.getSourceName());
+                return localized;
+            }
+        }
+        Template template = tryLoadTemplate(baseName + ".ftlh");
+        if (template == null) {
+            throw new ServletException("Can't find template [templateName=" + baseName + ".ftlh" + "]");
+        }
+        System.out.println(">>> LOADED: " + template.getSourceName());
+        return template;
+    }
+
+    /**
+     * Пытается загрузить шаблон: сначала из src, потом из target.
+     * Если шаблона нет ни там, ни там — возвращает null.
+     */
+    private Template tryLoadTemplate(String templateName) throws ServletException {
         if (sourceConfiguration != null) {
             try {
-                template = sourceConfiguration.getTemplate(templateName);
+                return sourceConfiguration.getTemplate(templateName);
             } catch (TemplateNotFoundException ignored) {
-                // No operations.
+                // fall through to targetConfiguration
             } catch (IOException e) {
-                throw new ServletException("Can't load template [templateName=" + templateName + "]", e);
+                throw new ServletException("Can't load template " + templateName, e);
             }
         }
-
-        if (template == null && targetConfiguration != null) {
+        if (targetConfiguration != null) {
             try {
-                template = targetConfiguration.getTemplate(templateName);
+                return targetConfiguration.getTemplate(templateName);
             } catch (TemplateNotFoundException ignored) {
-                // No operations.
+                // fall through to null
             } catch (IOException e) {
-                throw new ServletException("Can't load template [templateName=" + templateName + "]", e);
+                throw new ServletException("Can't load template " + templateName, e);
             }
         }
-
-        if (template == null) {
-            throw new ServletException("Can't find template [templateName=" + templateName + "]");
-        }
-
-        return template;
+        return null;
     }
 
     private static class Route {
@@ -228,6 +322,16 @@ public class FrontServlet extends HttpServlet {
             }
 
             return new Route(className, action);
+        }
+    }
+
+    private static final String LANG_PARAM = "lang";
+    private static final String SESSION_LANG = "lang";
+
+    private void updateLanguage(HttpServletRequest request) {
+        String lang = request.getParameter(LANG_PARAM);
+        if (lang != null && lang.matches("[a-z]{2}")) {
+            request.getSession().setAttribute(SESSION_LANG, lang);
         }
     }
 }

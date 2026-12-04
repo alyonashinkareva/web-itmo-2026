@@ -15,7 +15,7 @@ public class UserService {
 
     private final UserRepository userRepository = new UserRepositoryImpl();
 
-    public void validateRegistration(User user, String password) throws ValidationException {
+    public void validateRegistration(User user, String password, String passwordConfirmation) throws ValidationException {
         if (Strings.isNullOrEmpty(user.getLogin())) {
             throw new ValidationException("Login is required");
         }
@@ -29,6 +29,20 @@ public class UserService {
             throw new ValidationException("Login is already in use");
         }
 
+        if (Strings.isNullOrEmpty(user.getEmail())) {
+            throw new ValidationException("Email is required");
+        }
+        String email = user.getEmail();
+        if (email.indexOf('@') < 0 || email.indexOf('@') != email.lastIndexOf('@')) {
+            throw new ValidationException("Email must contain exactly one @");
+        }
+        if (email.length() > 255) {
+            throw new ValidationException("Email can't be longer than 255 characters");
+        }
+        if (userRepository.findByEmail(email) != null) {
+            throw new ValidationException("Email is already in use");
+        }
+
         if (Strings.isNullOrEmpty(password)) {
             throw new ValidationException("Password is required");
         }
@@ -38,26 +52,30 @@ public class UserService {
         if (password.length() > 64) {
             throw new ValidationException("Password can't be longer than 64 characters");
         }
+
+        if (!password.equals(passwordConfirmation)) {
+            throw new ValidationException("Password and its confirmation don't match");
+        }
     }
 
     public void register(User user, String password) {
         userRepository.save(user, getPasswordSha(password));
     }
 
-    public void validateEnter(String login, String password) throws ValidationException {
-        if (Strings.isNullOrEmpty(login)) {
-            throw new ValidationException("Login is required");
+    public void validateEnter(String loginOrEmail, String password) throws ValidationException {
+        if (Strings.isNullOrEmpty(loginOrEmail)) {
+            throw new ValidationException("Login or email is required");
         }
         if (Strings.isNullOrEmpty(password)) {
             throw new ValidationException("Password is required");
         }
-        if (findByLoginAndPassword(login, password) == null) {
-            throw new ValidationException("Invalid login or password");
+        if (findByLoginOrEmailAndPassword(loginOrEmail, password) == null) {
+            throw new ValidationException("Invalid login or email or password");
         }
     }
 
-    public User findByLoginAndPassword(String login, String password) {
-        return userRepository.findByLoginAndPasswordSha(login, getPasswordSha(password));
+    public User findByLoginOrEmailAndPassword(String loginOrEmail, String password) {
+        return userRepository.findByLoginOrEmailAndPasswordSha(loginOrEmail, getPasswordSha(password));
     }
 
     public List<User> findAll() {
@@ -66,5 +84,9 @@ public class UserService {
 
     private String getPasswordSha(String password) {
         return Hashing.sha256().hashBytes((PASSWORD_SALT + password).getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    public long findCount() {
+        return userRepository.findCount();
     }
 }

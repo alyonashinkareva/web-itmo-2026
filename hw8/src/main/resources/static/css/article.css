@@ -19,6 +19,7 @@ main article .body {
     border-left: 4px solid var(--border-color);
     padding-left: 0.75rem;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    white-space: pre-wrap;
 }
 
 main article .body p:last-child {
@@ -74,4 +75,22 @@ main article .footer .positive-score {
     color: green;
     font-weight: bold;
     line-height: 1.75rem;
+}
+
+/* tags */
+main article .tags {
+    padding: 0;
+    margin: 0.5rem 0 0 0;
+}
+
+main article .tags li {
+    list-style: none;
+    display: inline-block;
+    margin-right: 0.4rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    font-size: 0.75rem;
+    color: #555;
+    background-color: #f6f6f6;
 }
