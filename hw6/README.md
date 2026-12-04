@@ -5,7 +5,69 @@
 
 База данных разворачивается **локально** на вашем компьютере одной командой через Docker.
 
+<<<<<<< HEAD
+```sql
+-- Вернуть все строки из таблицы Article в произвольном порядке
+SELECT * FROM Article;
+
+-- Вернуть строки с сортировкой
+SELECT * FROM Article ORDER BY id;
+SELECT * FROM Article ORDER BY creationTime DESC, id;
+
+-- Вернуть только определенные столбцы
+SELECT id, userId FROM Article;
+
+-- Вернуть уникальные значения
+SELECT DISTINCT(userId) FROM Article;
+
+-- Вернуть пользователей, которые написали статьи и зарегистрированы не позже недели назад
+SELECT * FROM User 
+WHERE
+    id IN (SELECT userId FROM Article) 
+    AND creationTime > NOW() - INTERVAL 7 DAY;
+
+-- Максимальное время регистрации
+SELECT MAX(creationTime) FROM User;
+
+-- Последние 10 зарегистрированных пользователей с openId
+SELECT * FROM User 
+WHERE openId IS NOT NULL 
+ORDER BY creationTime DESC 
+LIMIT 10;
+```
+
+##### Операции изменения данных
+
+```sql
+-- Сменить автора статьи
+UPDATE Article SET userId = 10 WHERE id = 7;
+
+-- Удалить статьи не первого пользователя за последнюю неделю
+DELETE FROM Article 
+WHERE userId != 1
+    AND creationTime > NOW() - INTERVAL 7 DAY;
+
+-- Вставить новую статью
+INSERT INTO `Article` (`userId`, `text`, `creationTime`) 
+VALUES (4, 'VK Cup 2019', NOW());
+```
+
+## Подготовка проекта
+
+1. Перейдите в `phpMyAdmin`: http://wp.codeforces.com/phpMyAdmin/
+   Чтобы получить доступы (логин и пароль), напишите в телеграме @alyonashinkareva.
+   Ваш логин начинается с латинской `u` и имеет вид `u??`, пароль имеет вид `??????`.
+2. Создайте таблицу `User` с полями:
+   - `id` (`BIGINT`, 18 знаков, `autoincrement`, `primary key`, `not null`)
+   - `login` (`VARCHAR`, 255 знаков, unique, `not null`)
+   - `passwordSha` (`VARCHAR`, 255 знаков, `not null`)
+   - `creationTime` (`DATETIME`, `not null`)
+3. Настройте `profile.properties`
+4. Пересоберите проект: `mvn package`
+5. Убедитесь, что работает регистрация, вход и выход
+=======
 ## Подготовка: локальная БД
+>>>>>>> b8a882c8b57520bec1e0407acf09ec7e7ec12c38
 
 
 1. Установите [Docker Desktop](https://www.docker.com/products/docker-desktop/)
@@ -234,6 +296,15 @@ Deployment → artifact `wp-db-ajax:war exploded`, Application context `/`.
 
 ---
 
+<<<<<<< HEAD
+***Ожидаемый функционал:***
+- Механизм миграций (вероятно, основную логику стоит выделить в базовый класс)
+- Стандартный функционал можно посмотреть в любых фреймворках. Он включает как минимум:
+  - `void up()` - запускает миграцию
+  - `void down()` - отменяет миграцию
+  - консольную команду для применения миграций
+  - **!** необходимо применять каждую миграцию ровно 1 раз. Для этого обыкновенно заводится отдельная таблица в БД со спиской примененых миграций
+=======
 ## Бонусы
 
 **Бонус 1. Индексы и ограничения.** Подумайте, какие индексы и ограничения (`UNIQUE`, `NOT NULL`,
@@ -268,3 +339,4 @@ Deployment → artifact `wp-db-ajax:war exploded`, Application context `/`.
   (зарегистрированные пользователи, администратор, статьи, скрытые статьи, сообщения, события `ENTER`/`LOGOUT` в таблице `Event`).
 - Перед сдачей проверьте, что Docker запускается и данные на месте: остановите всё, запустите заново
   и откройте сайт и Adminer.
+>>>>>>> b8a882c8b57520bec1e0407acf09ec7e7ec12c38
