@@ -1,6 +1,7 @@
 import './App.css';
 import Enter from "./components/Middle/Main/Enter/Enter";
 import Register from "./components/Middle/Main/Register/Register";
+import User from "./components/Middle/Main/User/User";
 import WritePost from "./components/Middle/Main/WritePost/WritePost";
 import Index from "./components/Middle/Main/Index/Index";
 import React, {useCallback, useState} from "react";
@@ -38,6 +39,8 @@ function App({users, postsData}) {
                 return (<WritePost createPost={createPost} setPage={setPage}/>)
             case 'register':
                 return (<Register users={registeredUsers} registerUser={registerUser} setPage={setPage}/>)
+            case 'users':
+                return (<User users={registeredUsers}/>)
         }
     }, [registeredUsers, registerUser, createPost])
 
