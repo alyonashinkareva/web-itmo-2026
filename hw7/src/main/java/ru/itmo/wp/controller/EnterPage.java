@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import ru.itmo.wp.domain.User;
 import ru.itmo.wp.form.UserCredentials;
 import ru.itmo.wp.form.validator.UserCredentialsEnterValidator;
 import ru.itmo.wp.service.UserService;
@@ -44,9 +45,17 @@ public class EnterPage extends Page {
             return "EnterPage";
         }
 
-        setUser(httpSession, userService.findByLoginAndPassword(enterForm.getLogin(), enterForm.getPassword()));
-        setMessage(httpSession, "Hello, " + getUser(httpSession).getLogin());
+        User user = userService.findByLoginAndPassword(
+                enterForm.getLogin(), enterForm.getPassword());
 
+        if (user.isDisabled()) {
+            bindingResult.rejectValue(
+                    "login", "login.user-disabled", "User is disabled");
+            return "EnterPage";
+        }
+
+        setUser(httpSession, user);
+        setMessage(httpSession, "Hello, " + user.getLogin());
         return "redirect:";
     }
 }

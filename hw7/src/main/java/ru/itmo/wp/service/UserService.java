@@ -1,6 +1,7 @@
 package ru.itmo.wp.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.itmo.wp.domain.User;
 import ru.itmo.wp.form.UserCredentials;
 import ru.itmo.wp.repository.UserRepository;
@@ -37,5 +38,15 @@ public class UserService {
 
     public List<User> findAll() {
         return userRepository.findAllByOrderByIdDesc();
+    }
+
+    @Transactional
+    public boolean setDisabled(long userId, boolean disabled) {
+        User target = findById(userId);
+        if (target == null) {
+            return false;
+        }
+        target.setDisabled(disabled);
+        return true;
     }
 }
