@@ -8,6 +8,9 @@ const Header = ({user, setUser, setPage}) => {
     return (
         <header>
             <Translations/>
+            {user && (
+                <div> {user.name} ({user.login}) </div>
+            )}
             <EnterOrRegister user={user} setUser={setUser} setPage={setPage}/>
             <Navigation user={user} setPage={setPage}/>
         </header>

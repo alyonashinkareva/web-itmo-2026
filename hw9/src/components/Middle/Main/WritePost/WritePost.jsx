@@ -16,7 +16,8 @@ const WritePost = ({setPage, createPost}) => {
         }
         createPost({
             title: title,
-            text: text
+            text: text,
+            comments: []
         })
         setPage('index')
     }
