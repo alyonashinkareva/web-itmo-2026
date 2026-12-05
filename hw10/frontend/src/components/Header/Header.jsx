@@ -3,13 +3,13 @@ import EnterOrRegister from "./EnterOrRegister/EnterOrRegister";
 import Translations from "./Translations/Translations";
 import Navigation from "./Navigation/Navigation";
 
-const Header = ({login, setLogin}) => {
+const Header = ({user, signOut}) => {
 
     return (
         <header>
             <Translations/>
-            <EnterOrRegister login={login} setLogin={setLogin}/>
-            <Navigation login={login}/>
+            <EnterOrRegister user={user} signOut={signOut}/>
+            <Navigation user={user}/>
         </header>
     );
 };

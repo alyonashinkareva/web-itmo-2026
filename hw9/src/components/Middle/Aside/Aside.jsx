@@ -1,22 +1,11 @@
-import React, {useMemo} from 'react';
+import React from 'react';
 import Section from "./Section/Section";
-import cl from './Aside.module.css'
+import cl from './Aside.module.css';
 
-const Aside = ({posts}) => {
-
-    const sortedPosts = useMemo(() => {
-        if (!posts)
-            return []
-        return posts.sort((a, b) => b.id - a.id).slice(0, 2)
-    }, [posts])
-
+export default function Aside({posts, openPost}) {
     return (
         <aside className={cl.sidePosts}>
-            {sortedPosts.map((post) =>
-                <Section post={post} key={post.title}/>
-            )}
+            {posts.slice(0, 2).map(post => <Section key={post.id} post={post} openPost={openPost}/>)}
         </aside>
     );
-};
-
-export default Aside;
+}

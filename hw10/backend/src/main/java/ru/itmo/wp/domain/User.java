@@ -8,7 +8,6 @@ import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import java.util.Date;
 import java.util.List;
-import java.util.Set;
 
 @Entity
 @Table(
@@ -23,6 +22,12 @@ public class User {
     @NotNull
     @NotEmpty
     private String login;
+
+    @Column(length = 32)
+    private String name;
+
+    @Column(name = "passwordsha", insertable = false, updatable = false)
+    private String passwordSha;
 
     @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
@@ -47,6 +52,14 @@ public class User {
 
     public void setLogin(String login) {
         this.login = login;
+    }
+
+    public String getName() {
+        return name == null ? login : name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 
     public List<Post> getPosts() {

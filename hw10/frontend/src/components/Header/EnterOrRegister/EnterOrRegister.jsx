@@ -1,35 +1,24 @@
 import React from 'react';
-import {useNavigate} from "react-router-dom";
+import {Link, useNavigate} from 'react-router-dom';
 
-const EnterOrRegister = ({login, setLogin}) => {
-
-    const router = useNavigate()
+export default function EnterOrRegister({user, signOut}) {
+    const navigate = useNavigate();
 
     return (
         <div className="enter-or-register-box">
-            {login
-                ?
+            {user ? (
                 <>
-                    {login}
-                    <a href="#" onClick={(event) => {
-                        setLogin(null)
-                        localStorage.removeItem("jwt")
-                        event.preventDefault()
-                    }}>
-                        Logout
-                    </a>
+                    {user.name} ({user.login}) |{' '}
+                    <button className="link-button" type="button" onClick={() => {
+                        signOut();
+                        navigate('/');
+                    }}>Logout</button>
                 </>
-                :
+            ) : (
                 <>
-                    <a href="#" onClick={(event) => {
-                        router("enter")
-                        event.preventDefault()
-                    }}>Enter</a>
-                    <a href="#">Register</a>
+                    <Link to="/enter">Enter</Link> | <Link to="/register">Register</Link>
                 </>
-            }
+            )}
         </div>
     );
-};
-
-export default EnterOrRegister;
+}
