@@ -1,70 +1,51 @@
-import React, {useRef, useState} from 'react';
+import React, {useState} from 'react';
+import {useNavigate} from 'react-router-dom';
+import axios from 'axios';
+import {authHeaders, errorText} from '../../../../api';
 
-const WritePost = ({setPage, createPost}) => {
+export default function WritePost({onCreated}) {
+    const [error, setError] = useState('');
+    const [pending, setPending] = useState(false);
+    const navigate = useNavigate();
 
-    const titleInputRef = useRef(null)
-    const textInputRef = useRef(null)
-    const [error, setError] = useState('')
-
-    const handleSubmit = (event) => {
-        event.preventDefault()
-        const title = titleInputRef.current.value
-        const text = textInputRef.current.value
-        if (title.trim().length === 0 || text.trim().length === 0) {
-            setError('Title or text can not be empty')
-            return
+    async function submit(event) {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        const title = fields.get('title').trim();
+        const text = fields.get('text');
+        if (!title || !text.trim()) {
+            setError('Title and text are required');
+            return;
         }
-        createPost({
-            title: title,
-            text: text
-        })
-        setPage('index')
+
+        setError('');
+        setPending(true);
+        try {
+            const response = await axios.post('/api/posts', {title, text}, {headers: authHeaders()});
+            onCreated(response.data);
+            navigate('/');
+        } catch (error) {
+            setError(errorText(error));
+        } finally {
+            setPending(false);
+        }
     }
 
     return (
         <div className="form">
             <div className="header">Write Post</div>
-            <div className="body">
-                <form method="post" action="" onSubmit={handleSubmit}>
-                    <input type="hidden" name="action" value="writePost"/>
-                    <div className="field">
-                        <div className="name">
-                            <label htmlFor="title">Title</label>
-                        </div>
-                        <div className="value">
-                            <input
-                                autoFocus
-                                id="title"
-                                name="title"
-                                ref={titleInputRef}
-                                onChange={() => setError(null)}
-                            />
-                        </div>
-                    </div>
-                    <div className="field">
-                        <div className="name">
-                            <label htmlFor="text">Text</label>
-                        </div>
-                        <div className="value">
-                            <textarea
-                                id="text"
-                                name="text"
-                                ref={textInputRef}
-                                onChange={() => setError(null)}
-                            />
-                        </div>
-                    </div>
-                    <div className="button-field">
-                        <input type="submit" value="Write"/>
-                    </div>
-                    {error
-                        ? <div className={'error'}>{error}</div>
-                        : null
-                    }
-                </form>
-            </div>
+            <form onSubmit={submit}>
+                <div className="field">
+                    <div className="name"><label htmlFor="title">Title</label></div>
+                    <div className="value"><input autoFocus id="title" name="title" maxLength={60}/></div>
+                </div>
+                <div className="field">
+                    <div className="name"><label htmlFor="text">Text</label></div>
+                    <div className="value"><textarea id="text" name="text" maxLength={65000}/></div>
+                </div>
+                {error && <div className="error" role="alert">{error}</div>}
+                <div className="button-field"><input type="submit" value="Write" disabled={pending}/></div>
+            </form>
         </div>
     );
-};
-
-export default WritePost;
+}

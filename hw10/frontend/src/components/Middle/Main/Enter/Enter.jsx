@@ -1,91 +1,56 @@
-import React, {useCallback, useRef, useState} from 'react';
-import axios from "axios";
-import {useNavigate} from "react-router-dom";
+import React, {useState} from 'react';
+import {useNavigate} from 'react-router-dom';
+import axios from 'axios';
+import {errorText} from '../../../../api';
 
-const Enter = ({ setLogin}) => {
+export default function Enter({signIn}) {
+    const [error, setError] = useState('');
+    const [pending, setPending] = useState(false);
+    const navigate = useNavigate();
 
-    const loginInputRef = useRef(null)
-    const passwordInputRef = useRef(null)
-    const [error, setError] = useState(null)
-
-    const router = useNavigate()
-
-    const onEnter = useCallback(() => {
-        const login = loginInputRef.current.value
-        const password = passwordInputRef.current.value
-
-        if (login.trim().length === 0 || password.length === 0) {
-            setError('Password or login could not be empty')
-            return
+    async function submit(event) {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        const login = fields.get('login');
+        const password = fields.get('password');
+        if (!login.trim() || !password) {
+            setError('Password and login are required');
+            return;
         }
-        axios.post("/api/jwt", {
-            login: login,
-            password: password
-        }).then((response)=>{
-            const jwt = response.data
-            localStorage.setItem("jwt", jwt)
-            axios.get("/api/jwt", {
-                params: {
-                    jwt: jwt
-                }
-            }).then((response)=>{
-                setLogin(response.data.login)
-                router("/");
-            }).catch((error)=>{
-                console.log(error)
-            })
-        }).catch((error)=>{
-            setError(error.response.data)
-        })
 
-    }, [])
+        setError('');
+        setPending(true);
+        try {
+            const {data: jwt} = await axios.post('/api/jwt', {login, password});
+            const {data: user} = await axios.get('/api/jwt', {
+                headers: {Authorization: 'Bearer ' + jwt}
+            });
+            signIn(jwt, user);
+            navigate('/');
+        } catch (error) {
+            setError(errorText(error));
+        } finally {
+            setPending(false);
+        }
+    }
 
     return (
         <div className="enter form-box">
             <div className="header">Enter</div>
-            <div className="body">
-                <form method="" action="" onSubmit={event => {
-                    event.preventDefault()
-                    onEnter()
-                }}>
-                    <input type="hidden" name="action" value="enter"/>
-                    <div className="field">
-                        <div className="name">
-                            <label htmlFor="login">Login</label>
-                        </div>
-                        <div className="value">
-                            <input
-                                autoFocus
-                                name="login"
-                                ref={loginInputRef}
-                                onChange={() => setError(null)}
-                            />
-                        </div>
+            <form onSubmit={submit}>
+                <div className="field">
+                    <div className="name"><label htmlFor="login">Login</label></div>
+                    <div className="value"><input id="login" name="login" autoFocus autoComplete="username"/></div>
+                </div>
+                <div className="field">
+                    <div className="name"><label htmlFor="password">Password</label></div>
+                    <div className="value">
+                        <input id="password" name="password" type="password" autoComplete="current-password"/>
                     </div>
-                    <div className="field">
-                        <div className="name">
-                            <label htmlFor="password">Password</label>
-                        </div>
-                        <div className="value">
-                            <input
-                                name="password"
-                                type="password"
-                                ref={passwordInputRef}
-                                onChange={() => setError(null)}
-                            />
-                        </div>
-                    </div>
-                    {error
-                        ? <div className={'error'}>{error}</div>
-                        : null
-                    }
-                    <div className="button-field">
-                        <input type="submit" value="Enter"/>
-                    </div>
-                </form>
-            </div>
+                </div>
+                {error && <div className="error" role="alert">{error}</div>}
+                <div className="button-field"><input type="submit" value="Enter" disabled={pending}/></div>
+            </form>
         </div>
     );
-};
-
-export default Enter;
+}

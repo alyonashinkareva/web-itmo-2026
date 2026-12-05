@@ -1,0 +1,25 @@
+main article .body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+main article .footer {
+    padding: 0.25rem 0.5rem;
+}
+
+.form .field .value {
+    max-width: 100%;
+}
+
+.form.comment-form textarea {
+    min-height: 0;
+}
+
+.link-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--caption-color);
+    text-decoration: underline;
+    cursor: pointer;
+}

@@ -1,33 +1,14 @@
-import './App.css';
-import React, {useEffect, useState} from "react";
+import React from "react";
 import Middle from "./components/Middle/Middle";
 import Footer from "./components/Footer/Footer";
 import Header from "./components/Header/Header";
-import axios from "axios";
 
-function Application({page, login, setLogin}) {
-
-    const [posts, setPosts] = useState(null)
-
-    useEffect(() => {
-        axios.get("/api/posts").then((response)=>{
-            setPosts(response.data)
-        }).catch((error)=>{
-            console.log(error)
-        })
-    }, []);
-
-
+export default function Application({children, user, signOut, posts}) {
     return (
-        <div>
-            <Header setLogin={setLogin} login={login}/>
-            <Middle
-                posts={posts}
-                page={page}
-            />
+        <div className="App">
+            <Header user={user} signOut={signOut}/>
+            <Middle posts={posts} page={children}/>
             <Footer/>
         </div>
     );
 }
-
-export default Application;

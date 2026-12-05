@@ -1,0 +1,17 @@
+main article .body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.form .field .value {
+    max-width: 100%;
+}
+
+.link-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--caption-color);
+    text-decoration: underline;
+    cursor: pointer;
+}

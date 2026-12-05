@@ -1,9 +1,9 @@
 package ru.itmo.wp.service;
 
 import org.springframework.stereotype.Service;
-import ru.itmo.wp.domain.Post;
+import org.springframework.transaction.annotation.Transactional;
 import ru.itmo.wp.domain.User;
-import ru.itmo.wp.form.UserCredentials;
+import ru.itmo.wp.form.RegisterForm;
 import ru.itmo.wp.repository.UserRepository;
 
 import java.util.List;
@@ -12,19 +12,17 @@ import java.util.List;
 public class UserService {
     private final UserRepository userRepository;
 
-    /**
-     * @noinspection FieldCanBeLocal, unused
-     */
-
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
-    public User register(UserCredentials userCredentials) {
+    @Transactional
+    public User register(RegisterForm form) {
         User user = new User();
-        user.setLogin(userCredentials.getLogin());
-        userRepository.save(user);
-        userRepository.updatePasswordSha(user.getId(), userCredentials.getLogin(), userCredentials.getPassword());
+        user.setLogin(form.getLogin());
+        user.setName(form.getName());
+        userRepository.saveAndFlush(user);
+        userRepository.updatePasswordSha(user.getId(), form.getLogin(), form.getPassword());
         return user;
     }
 
@@ -42,11 +40,5 @@ public class UserService {
 
     public List<User> findAll() {
         return userRepository.findAllByOrderByIdDesc();
-    }
-
-    public void writePost(User user, Post post) {
-        user.addPost(post);
-        post.setUser(user);
-        userRepository.save(user);
     }
 }
