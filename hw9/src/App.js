@@ -1,5 +1,6 @@
 import './App.css';
 import Enter from "./components/Middle/Main/Enter/Enter";
+import Register from "./components/Middle/Main/Register/Register";
 import WritePost from "./components/Middle/Main/WritePost/WritePost";
 import Index from "./components/Middle/Main/Index/Index";
 import React, {useCallback, useState} from "react";
@@ -12,11 +13,18 @@ function App({users, postsData}) {
     const [user, setUser] = useState(null)
     const [page, setPage] = useState('index')
     const [posts, setPosts] = useState(postsData)
+    const [registeredUsers, setRegisteredUsers] = useState(users);
 
     const createPost = useCallback((post) => {
         setPosts((posts) => {
             const maxId = Math.max(...posts.map((post) => post.id)) + 1
             return [...posts, {...post, id: maxId}]
+        })
+    }, [])
+    const registerUser = useCallback((user) => {
+        setRegisteredUsers((users) => {
+            const maxId = Math.max(...users.map((user) => user.id)) + 1
+            return [...users, {...user, id: maxId}]
         })
     }, [])
 
@@ -25,11 +33,13 @@ function App({users, postsData}) {
             case 'index':
                 return (<Index/>)
             case 'enter':
-                return (<Enter users={users} setUser={setUser} setPage={setPage}/>)
+                return (<Enter users={registeredUsers} setUser={setUser} setPage={setPage}/>)
             case 'writePost':
                 return (<WritePost createPost={createPost} setPage={setPage}/>)
+            case 'register':
+                return (<Register users={registeredUsers} registerUser={registerUser} setPage={setPage}/>)
         }
-    }, [])
+    }, [registeredUsers, registerUser, createPost])
 
     return (
         <div className="App">
@@ -38,7 +48,7 @@ function App({users, postsData}) {
                 posts={posts}
                 page={getPage(page)}
             />
-            <Footer usersCnt={users.length} postsCnt={posts.length}/>
+            <Footer usersCnt={registeredUsers.length} postsCnt={posts.length}/>
         </div>
     );
 }
