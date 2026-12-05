@@ -9,17 +9,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import ru.itmo.wp.domain.Post;
 import ru.itmo.wp.domain.Role;
 import ru.itmo.wp.security.AnyRole;
-import ru.itmo.wp.service.UserService;
+import ru.itmo.wp.service.PostService;
 
 import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 
 @Controller
 public class WritePostPage extends Page {
-    private final UserService userService;
+    private final PostService postService;
 
-    public WritePostPage(UserService userService) {
-        this.userService = userService;
+    public WritePostPage(PostService postService) {
+        this.postService = postService;
     }
 
     @AnyRole({Role.Name.WRITER, Role.Name.ADMIN})
@@ -34,11 +34,19 @@ public class WritePostPage extends Page {
     public String writePostPost(@Valid @ModelAttribute("post") Post post,
                                 BindingResult bindingResult,
                                 HttpSession httpSession) {
+        if (post.getTagsInput() != null && !post.getTagsInput().trim().isEmpty()) {
+            for (String tag : post.getTagsInput().trim().split("\\s+")) {
+                if (!tag.matches("[A-Za-z]+")) {
+                    bindingResult.rejectValue("tagsInput", "invalid", "Tags must contain Latin letters only");
+                    break;
+                }
+            }
+        }
         if (bindingResult.hasErrors()) {
             return "WritePostPage";
         }
 
-        userService.writePost(getUser(httpSession), post);
+        postService.publish(getUser(httpSession), post);
         putMessage(httpSession, "You published new post");
 
         return "redirect:/myPosts";

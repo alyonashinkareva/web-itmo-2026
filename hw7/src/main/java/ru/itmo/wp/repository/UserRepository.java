@@ -28,4 +28,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     User findByLoginAndPassword(String login, String password);
 
     List<User> findAllByOrderByIdDesc();
+
+    @Transactional
+    @Modifying
+    @Query("UPDATE User u SET u.disabled = ?2 WHERE u.id = ?1")
+    int updateDisabled(long id, boolean disabled);
 }

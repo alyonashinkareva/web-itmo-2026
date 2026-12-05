@@ -21,9 +21,13 @@ public class UserCredentialsEnterValidator implements Validator {
     public void validate(Object target, Errors errors) {
         if (!errors.hasErrors()) {
             UserCredentials enterForm = (UserCredentials) target;
-            if (userService.findByLoginAndPassword(enterForm.getLogin(), enterForm.getPassword()) == null) {
+            ru.itmo.wp.domain.User user = userService.findByLoginAndPassword(
+                    enterForm.getLogin(), enterForm.getPassword());
+            if (user == null) {
                 errors.rejectValue(
                         "password", "password.invalid-login-or-password", "Invalid login or password");
+            } else if (user.isDisabled()) {
+                errors.rejectValue("login", "login.disabled", "User is disabled");
             }
         }
     }

@@ -27,6 +27,15 @@
                     </div>
                     <@c.error "post.text"/>
                 </div>
+                <div class="field">
+                    <div class="name">
+                        <label for="tagsInput">Tags</label>
+                    </div>
+                    <div class="value">
+                        <input id="tagsInput" name="tagsInput" value="${post.tagsInput!}" placeholder="java spring"/>
+                    </div>
+                    <@c.error "post.tagsInput"/>
+                </div>
                 <div class="button-field">
                     <input type="submit" value="Write">
                 </div>
