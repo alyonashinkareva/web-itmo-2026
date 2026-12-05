@@ -32,7 +32,7 @@ function App({users, postsData}) {
     const getPage = useCallback((page) => {
         switch (page) {
             case 'index':
-                return (<Index/>)
+                return (<Index posts={posts}/>)
             case 'enter':
                 return (<Enter users={registeredUsers} setUser={setUser} setPage={setPage}/>)
             case 'writePost':

@@ -1,15 +1,22 @@
 import React from 'react';
 
-const Index = () => {
+const Index = ({posts}) => {
+
+    const sortedPosts = [...posts].sort((a, b) => b.id - a.id)
+
     return (
         <div>
-            Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ad eos maxime minima odit ratione tenetur veniam!
-            Animi autem deleniti dicta dolore et excepturi impedit inventore, ipsa iste iure laborum magni minus, modi
-            mollitia perferendis praesentium quae quos rem sequi sint sit temporibus vitae voluptatibus. Accusamus ad
-            adipisci alias aliquid aperiam, architecto consequatur culpa dicta et eveniet fuga fugit ipsa iure iusto
-            nobis numquam, omnis quam quasi qui quia reiciendis repudiandae sunt suscipit voluptate voluptatem. Ea,
-            eligendi enim, facilis ipsam molestias necessitatibus nesciunt nobis non perspiciatis provident quam, qui
-            quidem sit. A aspernatur commodi distinctio eum minima nam quia quo, voluptatibus.
+            {sortedPosts.map((post) =>
+                <article key={post.id}>
+                    <div className="title">{post.title}</div>
+                    <div className="information">
+                        Comments: {(post.comments || []).length}
+                    </div>
+                    <div className="body">
+                        <p>{post.text}</p>
+                    </div>
+                </article>
+            )}
         </div>
     );
 };
