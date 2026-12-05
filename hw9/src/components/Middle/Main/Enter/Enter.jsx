@@ -1,10 +1,12 @@
 import React, {useCallback, useRef, useState} from 'react';
+import FormField from '../FormField/FormField';
 
 const Enter = ({users, setUser, setPage}) => {
 
     const loginInputRef = useRef(null)
     const passwordInputRef = useRef(null)
     const [error, setError] = useState(null)
+    const clearError = () => setError(null)
 
 
     const onEnter = useCallback(() => {
@@ -21,7 +23,7 @@ const Enter = ({users, setUser, setPage}) => {
             setUser(loggedIn)
             setPage('index')
         }
-    }, [])
+    }, [users, setUser, setPage])
 
     return (
         <div className="enter form-box">
@@ -32,32 +34,22 @@ const Enter = ({users, setUser, setPage}) => {
                     onEnter()
                 }}>
                     <input type="hidden" name="action" value="enter"/>
-                    <div className="field">
-                        <div className="name">
-                            <label htmlFor="login">Login</label>
-                        </div>
-                        <div className="value">
-                            <input
-                                autoFocus
-                                name="login"
-                                ref={loginInputRef}
-                                onChange={() => setError(null)}
-                            />
-                        </div>
-                    </div>
-                    <div className="field">
-                        <div className="name">
-                            <label htmlFor="password">Password</label>
-                        </div>
-                        <div className="value">
-                            <input
-                                name="password"
-                                type="password"
-                                ref={passwordInputRef}
-                                onChange={() => setError(null)}
-                            />
-                        </div>
-                    </div>
+                    <FormField
+                        id="login"
+                        name="login"
+                        label="Login"
+                        inputRef={loginInputRef}
+                        onChange={clearError}
+                        autoFocus
+                    />
+                    <FormField
+                        id="password"
+                        name="password"
+                        label="Password"
+                        type="password"
+                        inputRef={passwordInputRef}
+                        onChange={clearError}
+                    />
                     {error
                         ? <div className={'error'}>{error}</div>
                         : null

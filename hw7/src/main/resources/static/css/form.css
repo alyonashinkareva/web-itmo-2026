@@ -49,3 +49,25 @@
     font-size: 0.75rem;
     margin-left: 12rem;
 }
+
+.notice-form {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    max-width: 42rem;
+}
+
+.notice-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    height: min(16rem, 40vh);
+    resize: none;
+}
+
+.notice-form .error {
+    color: var(--error-color);
+}
+
+.notice-form .error:empty {
+    display: none;
+}
