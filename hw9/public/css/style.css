@@ -132,6 +132,10 @@ aside section .footer a:after {
     content: " →";
 }
 
+.comment-text {
+    white-space: pre-wrap;
+}
+
 .message {
     margin: 1rem 0;
     padding: 0.5rem;
