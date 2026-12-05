@@ -1,44 +1,90 @@
 import './App.css';
-import Enter from "./components/Middle/Main/Enter/Enter";
-import WritePost from "./components/Middle/Main/WritePost/WritePost";
-import Index from "./components/Middle/Main/Index/Index";
-import React, {useCallback, useState} from "react";
-import Middle from "./components/Middle/Middle";
-import Footer from "./components/Footer/Footer";
-import Header from "./components/Header/Header";
+import React, {useState} from 'react';
+import Enter from './components/Middle/Main/Enter/Enter';
+import Register from './components/Middle/Main/Register/Register';
+import WritePost from './components/Middle/Main/WritePost/WritePost';
+import Index from './components/Middle/Main/Index/Index';
+import Users from './components/Middle/Main/Users/Users';
+import PostPage from './components/Middle/Main/PostPage/PostPage';
+import Middle from './components/Middle/Middle';
+import Footer from './components/Footer/Footer';
+import Header from './components/Header/Header';
 
-function App({users, postsData}) {
+function App({users: initialUsers, postsData, commentsData = []}) {
+    const [user, setUser] = useState(null);
+    const [page, setPage] = useState('index');
+    const [users, setUsers] = useState(initialUsers);
+    const [posts, setPosts] = useState(postsData);
+    const [comments, setComments] = useState(commentsData);
+    const [selectedPostId, setSelectedPostId] = useState(null);
 
-    const [user, setUser] = useState(null)
-    const [page, setPage] = useState('index')
-    const [posts, setPosts] = useState(postsData)
+    const openPost = (id) => {
+        setSelectedPostId(id);
+        setPage('post');
+    };
 
-    const createPost = useCallback((post) => {
-        setPosts((posts) => {
-            const maxId = Math.max(...posts.map((post) => post.id)) + 1
-            return [...posts, {...post, id: maxId}]
-        })
-    }, [])
+    const createPost = (post) => {
+        setPosts(current => [
+            ...current,
+            {...post, id: Math.max(0, ...current.map(item => item.id)) + 1}
+        ]);
+    };
 
-    const getPage = useCallback((page) => {
-        switch (page) {
-            case 'index':
-                return (<Index/>)
-            case 'enter':
-                return (<Enter users={users} setUser={setUser} setPage={setPage}/>)
-            case 'writePost':
-                return (<WritePost createPost={createPost} setPage={setPage}/>)
-        }
-    }, [])
+    const registerUser = (newUser) => {
+        setUsers(current => [
+            ...current,
+            {...newUser, id: Math.max(0, ...current.map(item => item.id)) + 1}
+        ]);
+    };
+
+    const createComment = (text) => {
+        if (!user || selectedPostId === null) return;
+        setComments(current => [
+            ...current,
+            {
+                id: Math.max(0, ...current.map(item => item.id)) + 1,
+                postId: selectedPostId,
+                userId: user.id,
+                text
+            }
+        ]);
+    };
+
+    let content;
+    switch (page) {
+        case 'enter':
+            content = <Enter users={users} setUser={setUser} setPage={setPage}/>;
+            break;
+        case 'register':
+            content = <Register users={users} registerUser={registerUser} setPage={setPage}/>;
+            break;
+        case 'users':
+            content = <Users users={users}/>;
+            break;
+        case 'writePost':
+            content = user
+                ? <WritePost createPost={createPost} setPage={setPage}/>
+                : <Enter users={users} setUser={setUser} setPage={setPage}/>;
+            break;
+        case 'post':
+            content = <PostPage
+                post={posts.find(item => item.id === selectedPostId)}
+                comments={comments.filter(item => item.postId === selectedPostId)}
+                users={users}
+                user={user}
+                createComment={createComment}
+                setPage={setPage}
+            />;
+            break;
+        default:
+            content = <Index posts={posts} comments={comments} openPost={openPost}/>;
+    }
 
     return (
         <div className="App">
             <Header setUser={setUser} setPage={setPage} user={user}/>
-            <Middle
-                posts={posts}
-                page={getPage(page)}
-            />
-            <Footer/>
+            <Middle posts={posts} openPost={openPost} page={content}/>
+            <Footer usersCount={users.length} postsCount={posts.length}/>
         </div>
     );
 }

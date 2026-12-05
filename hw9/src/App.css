@@ -1,0 +1,27 @@
+main article .title a {
+    color: inherit;
+}
+
+main article .body p {
+    white-space: pre-wrap;
+}
+
+main article .footer::after {
+    content: ''; display: block; clear: both;
+}
+
+.comment {
+    border-top: 1px solid var(--border-color);
+    padding: 0.75rem 0;
+}
+
+.comment p {
+    white-space: pre-wrap;
+    margin-bottom: 0;
+}
+
+.comment-form textarea {
+    display: block; width: 100%;
+    min-height: 6rem; box-sizing:
+    border-box;
+}

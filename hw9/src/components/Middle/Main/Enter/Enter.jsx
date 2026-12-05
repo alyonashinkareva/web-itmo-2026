@@ -13,6 +13,7 @@ const Enter = ({users, setUser, setPage}) => {
 
         if (login.trim().length === 0 || password.length === 0) {
             setError('Password or login could not be empty')
+            return
         }
         const loggedIn = users.find((user) => user.login === login)
         if (!loggedIn){
@@ -21,7 +22,7 @@ const Enter = ({users, setUser, setPage}) => {
             setUser(loggedIn)
             setPage('index')
         }
-    }, [])
+    }, [users, setUser, setPage])
 
     return (
         <div className="enter form-box">
@@ -40,6 +41,7 @@ const Enter = ({users, setUser, setPage}) => {
                             <input
                                 autoFocus
                                 name="login"
+                                id="login"
                                 ref={loginInputRef}
                                 onChange={() => setError(null)}
                             />
@@ -52,6 +54,7 @@ const Enter = ({users, setUser, setPage}) => {
                         <div className="value">
                             <input
                                 name="password"
+                                id="password"
                                 type="password"
                                 ref={passwordInputRef}
                                 onChange={() => setError(null)}
